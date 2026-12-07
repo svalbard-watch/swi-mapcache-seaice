@@ -21,3 +21,10 @@ jobs:
         with:
           context: .
           push: false
+          load: true
+          tags: swi-mapcache-seaice:ci
+
+      # The image runs: the job module and every dependency import in the runtime image,
+      # as the job user (pip is removed from it, so a missing package would only show at 07:00).
+      - name: Smoke test the image
+        run: docker run --rm --entrypoint python swi-mapcache-seaice:ci -c "import run; print('import ok')"
