@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.1](https://github.com/svalbard-watch/swi-mapcache-seaice/compare/0.3.0...0.3.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** bump the minor-and-patch group across 1 directory with 4 updates ([fed5541](https://github.com/svalbard-watch/swi-mapcache-seaice/commit/fed554148231701c77ee55f0fe9ab7dbdae95898))
+* **deps:** bump the minor-and-patch group across 1 directory with 4 updates ([f1fcaad](https://github.com/svalbard-watch/swi-mapcache-seaice/commit/f1fcaad027695fec4b8caa4ace9d7a92ac26b4ca))
+
 ## [0.3.0](https://github.com/svalbard-watch/swi-mapcache-seaice/compare/0.2.1...0.3.0) (2026-11-21)
 
 
