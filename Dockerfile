@@ -20,6 +20,10 @@ RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 FROM ghcr.io/svalbard-watch/swi-cron-base:1.0.0-py3.14
 
 USER root
+# Debian security fixes newer than the base image.
+RUN apt-get update && \
+    apt-get upgrade -y --no-install-recommends && \
+    rm -rf /var/lib/apt/lists/*
 COPY --from=builder /usr/local/lib/python3.14/site-packages /usr/local/lib/python3.14/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin
 # The job never installs packages at runtime: remove the pip, setuptools and wheel that came with
