@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/svalbard-watch/swi-mapcache-seaice/compare/0.3.1...0.3.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **docker:** upgrade OS packages in the runtime image ([3224460](https://github.com/svalbard-watch/swi-mapcache-seaice/commit/32244605e1f1e279569e0862978027fbf4fdcbdb))
+
 ## [0.3.1](https://github.com/svalbard-watch/swi-mapcache-seaice/compare/0.3.0...0.3.1) (2026-12-07)
 
 
