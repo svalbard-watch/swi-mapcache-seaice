@@ -1,31 +1,47 @@
-# Copy to .github/dependabot.yml (Python project locked with uv, built as a Docker image).
-# Commit prefixes follow Conventional Commits so release-please can pick them up.
+# From swi-shared-workflows templates/dependabot/python-uv.yml (Python project locked with uv, built as a Docker image).
 version: 2
+
+multi-ecosystem-groups:
+  # One pull request per repository per week with every minor and patch update, in one commit.
+  # The dependabot-automerge stub merges it once the required checks pass. Major updates are
+  # outside the group: Dependabot opens them as separate pull requests that wait for a human.
+  weekly-deps:
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Europe/Oslo
+    update-types: [minor, patch]
+    labels: [dependencies]
+    # fix(deps) for runtime dependencies (release-please cuts a patch release, so the image is
+    # rebuilt), chore(deps-dev) for development-only ones.
+    commit-message:
+      prefix: fix
+      prefix-development: chore
+      include: scope
+
 updates:
   - package-ecosystem: uv
     directory: /
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: "fix"                  # runtime deps ship in the image -> patch release
-      prefix-development: "chore"    # dev deps -> no release
-      include: scope                 # fix(deps): ... / chore(deps-dev): ...
-    groups:
-      minor-and-patch:
-        update-types: [minor, patch]
-
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: "ci"                   # ci(deps): ... -> no release
-      include: scope
+    patterns: ["*"]
+    multi-ecosystem-group: weekly-deps
 
   - package-ecosystem: docker
     directory: /
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: "fix"                  # base image changes ship in the image -> patch release
-      include: scope
+    patterns: ["*"]
+    multi-ecosystem-group: weekly-deps
+    # The runtime image is swi-cron-base:<version>-py3.X, and the virtual environment built in
+    # the python / astral/uv stages is copied into it: their Python must match that -py3.X tag.
+    # So Python minor versions move by hand, in one commit with the cron-base tag (Dependabot
+    # still bumps the cron-base version itself, keeping the -py3.X suffix). This also keeps
+    # the build one Python version behind the latest release.
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: astral/uv
+        update-types: ["version-update:semver-minor"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: weekly-deps
