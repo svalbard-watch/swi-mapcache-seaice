@@ -17,7 +17,7 @@ RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 # swi user (uid/gid 9001, shared with the other SWI images that use the same volumes), /swi, the
 # run lock, the entrypoint and the healthcheck; see https://github.com/svalbard-watch/swi-cron-base
 # Its tag must match the Python version of the builder stage above.
-FROM ghcr.io/svalbard-watch/swi-cron-base:1.0.0-py3.14
+FROM ghcr.io/svalbard-watch/swi-cron-base:1.0.1-py3.14
 
 USER root
 # Debian security fixes newer than the base image.
