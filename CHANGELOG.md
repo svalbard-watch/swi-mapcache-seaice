@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.3](https://github.com/svalbard-watch/swi-mapcache-seaice/compare/0.3.2...0.3.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **docker:** rebuild the image for OS security fixes ([0fee4c1](https://github.com/svalbard-watch/swi-mapcache-seaice/commit/0fee4c18ff909bdf40f0f60cf3a5476265196d94))
+* **docker:** rebuild the image for OS security fixes ([d1af765](https://github.com/svalbard-watch/swi-mapcache-seaice/commit/d1af76549de4befca78e0ecb6b16ca981c8bedf8))
+
 ## [0.3.2](https://github.com/svalbard-watch/swi-mapcache-seaice/compare/0.3.1...0.3.2) (2026-12-08)
 
 
