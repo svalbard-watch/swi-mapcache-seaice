@@ -40,6 +40,7 @@ RUN mkdir -p /swi/export /swi/metadata \
 
 # The code stays owned by root: the job can create files here, not edit its own code
 COPY icechart_caching.py ./run.py
+COPY monitoring.py ./monitoring.py
 COPY mapnik_map_file.xml ./mapnik_map_file.xml
 
 # run-cron (from the base image) runs this once per start, one run at a time.

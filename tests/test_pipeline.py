@@ -4,7 +4,7 @@ import os
 import shutil
 import sys
 import zipfile
-from datetime import datetime
+from datetime import date, datetime
 
 import geopandas as gpd
 import numpy as np
@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 import icechart_caching as ic
 
+PING = "https://status.example/heartbeat/key"
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 THEME_XML = """<?xml version="1.0" encoding="UTF-8"?>
@@ -302,12 +303,15 @@ def job(workdir, monkeypatch):
     monkeypatch.setattr(ic, "get_land_contour", lambda: "land.shp")
     monkeypatch.setattr(ic, "clip_land_area", lambda a, b: (gdf, state["pubdate"]))
     monkeypatch.setattr(ic, "datetime", FixedDatetime)
-    monkeypatch.setattr(
-        ic.requests,
-        "get",
-        lambda url: state["calls"].append(url) or FakeResponse(status=200),
-    )
-    monkeypatch.setenv("SWI_SEAICE_MONITORING_ENDPOINT", "https://monitor.example/ping")
+
+    def call(url, data=None, **kwargs):
+        state["calls"].append(url)
+        state["log"] = data
+        return FakeResponse(status=200)
+
+    monkeypatch.setattr(ic.requests, "get", call)
+    monkeypatch.setattr(ic.requests, "post", call)
+    monkeypatch.setenv("SWI_SEAICE_MONITORING_ENDPOINT", PING)
     for var in ("SWI-SEAICE-LAYER-FILE-NAME", "SWI-SEAICE-LAYER-LEGEND-FILE-NAME"):
         monkeypatch.delenv(var, raising=False)
     os.makedirs(ic.PATH_ICECHART_DATA)
@@ -326,31 +330,56 @@ def test_main_exports_layer_legends_and_reload_trigger(job, workdir):
     assert (workdir / "metadata" / "met_icechart" / "legend.html").exists()
     assert (workdir / "export" / "reload.trigger").exists()
     assert not os.path.exists(ic.PATH_ICECHART_DATA)  # download folder cleaned up
-    assert job["calls"] == [
-        "https://monitor.example/ping"
-    ]  # today's chart: heartbeat sent
+    assert job["calls"] == [f"{PING}/start", PING]
 
 
-def test_main_custom_names_and_no_heartbeat_for_an_old_chart(job, workdir, monkeypatch):
+def test_main_custom_names(job, workdir, monkeypatch):
     monkeypatch.setenv("SWI-SEAICE-LAYER-FILE-NAME", "seaice")
     monkeypatch.setenv(
         "SWI-SEAICE-LAYER-LEGEND-FILE-NAME", str(workdir / "legends" / "ice.html")
     )
-    job["pubdate"] = datetime(2026, 10, 6)
     ic.main()
     assert (workdir / "export" / "latest_seaice" / "seaice.shp").exists()
     assert (workdir / "legends" / "ice.json").exists()
-    assert job["calls"] == []
 
 
-@pytest.mark.parametrize("weekend_day", [10, 11], ids=["saturday", "sunday"])
-def test_main_on_weekends_expects_fridays_chart(job, monkeypatch, weekend_day):
-    monkeypatch.setattr(
-        FixedDatetime, "today_value", datetime(2026, 10, weekend_day, 9)
-    )
-    job["pubdate"] = datetime(2026, 10, 9)  # Friday
+@pytest.mark.parametrize(
+    ("now", "due"),
+    [
+        (datetime(2026, 10, 7, 14, 59), date(2026, 10, 6)),  # Wednesday, not out yet
+        (datetime(2026, 10, 7, 15, 0), date(2026, 10, 7)),
+        (datetime(2026, 10, 10, 16, 0), date(2026, 10, 9)),  # Saturday: Friday's
+        (datetime(2026, 10, 11, 9, 0), date(2026, 10, 9)),  # Sunday
+        (datetime(2026, 10, 12, 9, 0), date(2026, 10, 9)),  # Monday morning
+        (datetime(2026, 10, 12, 15, 0), date(2026, 10, 12)),
+    ],
+)
+def test_latest_chart_due(now, due):
+    assert ic.latest_chart_due(now) == due
+
+
+def test_main_publishes_an_old_chart_but_reports_a_failure(job, workdir, monkeypatch):
+    monkeypatch.setattr(FixedDatetime, "today_value", datetime(2026, 10, 7, 16))
+    job["pubdate"] = datetime(2026, 10, 6)
     ic.main()
-    assert len(job["calls"]) == 1
+    assert (workdir / "export" / "reload.trigger").exists()
+    assert job["calls"] == [f"{PING}/start", f"{PING}/fail"]
+    assert job["log"] == b"The latest chart is from 2026-10-06, expected 2026-10-07"
+
+
+def test_main_accepts_yesterdays_chart_before_todays_is_out(job):
+    job["pubdate"] = datetime(2026, 10, 6)
+    ic.main()
+    assert job["calls"] == [f"{PING}/start", PING]
+
+
+def test_main_publishes_while_the_monitoring_service_is_down(job, workdir, monkeypatch):
+    def down(url, **kwargs):
+        raise requests.ConnectionError("monitoring down")
+
+    monkeypatch.setattr(ic.requests, "get", down)
+    ic.main()
+    assert (workdir / "export" / "reload.trigger").exists()
 
 
 def test_main_without_monitoring_endpoint(job, monkeypatch):
@@ -366,6 +395,8 @@ def test_main_failure_is_raised(job, monkeypatch):
     monkeypatch.setattr(ic, "get_latest_icechart", fail)
     with pytest.raises(requests.ConnectionError):
         ic.main()
+    assert job["calls"] == [f"{PING}/start", f"{PING}/fail"]
+    assert job["log"] == b"cryo.met.no down"
 
 
 @pytest.mark.xfail(

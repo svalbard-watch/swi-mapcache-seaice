@@ -21,7 +21,7 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-addopts = "--cov=icechart_caching --cov-report=term-missing"
+addopts = "--cov=icechart_caching --cov=monitoring --cov-report=term-missing"
 
 [tool.coverage.run]
 branch = true
