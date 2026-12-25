@@ -12,6 +12,8 @@ import requests
 from loguru import logger
 from shapely.geometry import box
 
+import monitoring
+
 os.environ["SHAPE_RESTORE_SHX"] = "YES"
 
 S250_ZIP_URL = "https://next.api.npolar.no/dataset/a23acc28-288b-49ba-ac6d-025d1fdee246/attachment/663eeae6-67ae-4c7f-a4ff-3d1fc8930efb/_blob"
@@ -21,6 +23,7 @@ PATH_ICECHART_DATA = "./data/icechart/"
 ZIP_FILE_PATH = os.path.join(PATH_LANDCONTOUR_DATA, "S250_Land_f.zip")
 EXPORT_PATH = "./export/latest_seaice"
 MAPPROXY_RELOAD = "./export/reload.trigger"
+PUBLICATION_HOUR_UTC = 15
 
 ICE_CLASSES = [
     {
@@ -383,7 +386,21 @@ def create_legend_json(export_path, fetched_date, pubdate):
         raise
 
 
+def latest_chart_due(now):
+    """The date of the newest chart that should be out at `now` (UTC).
+
+    Charts are published on weekdays at 15:00 UTC. Public holidays are not known here.
+    """
+    day = now.date()
+    if now.hour < PUBLICATION_HOUR_UTC:
+        day -= timedelta(days=1)
+    while day.weekday() >= 5:  # 5 = Saturday, 6 = Sunday
+        day -= timedelta(days=1)
+    return day
+
+
 def main():
+    monitoring.report(monitoring.RUN)
     try:
         # os.makedirs(EXPORT_PATH, exist_ok=True)
         icechart_gdf, pubdate = clip_land_area(
@@ -401,7 +418,7 @@ def main():
             "SWI-SEAICE-LAYER-LEGEND-FILE-NAME", "./metadata/met_icechart/legend.html"
         )
         os.makedirs(os.path.dirname(legendpath), exist_ok=True)
-        legend_pubdate = pubdate + timedelta(hours=15)
+        legend_pubdate = pubdate + timedelta(hours=PUBLICATION_HOUR_UTC)
         create_legend_html(legendpath, datetime.now(), legend_pubdate)
         create_legend_json(
             os.path.splitext(legendpath)[0] + ".json",
@@ -415,26 +432,6 @@ def main():
         # status_code_2 = trigger_reload()
 
         # if status_code_1 == 200 and status_code_2==200 and True:
-        # Determine if pubdate is today (weekday) or latest Friday (weekend)
-        today = datetime.now().date()
-        if today.weekday() >= 5:  # 5 = Saturday, 6 = Sunday
-            latest_friday = today - timedelta(days=today.weekday() - 4)  # 4 = Friday
-            target_date = latest_friday
-        else:
-            target_date = today
-
-        if pubdate.date() == target_date:
-            endpoint = os.getenv("SWI_SEAICE_MONITORING_ENDPOINT")
-            if endpoint:
-                response = requests.get(endpoint)
-                logger.info(
-                    f"GET request to {endpoint} returned status code: {response.status_code}"
-                )
-            else:
-                logger.warning(
-                    "SWI-SEAICE-MONITORING-ENDPOINT environment variable not set"
-                )
-
         with open(MAPPROXY_RELOAD, "ab"):
             os.utime(MAPPROXY_RELOAD, None)
             logger.info(f"Touching {MAPPROXY_RELOAD}")
@@ -443,7 +440,17 @@ def main():
 
     except Exception as e:
         logger.error(f"Failed to save clipped data: {e}")
+        monitoring.report(monitoring.FAIL, e)
         raise
+
+    # Last, once the chart is online: an old one is still published, but it is not a success.
+    due = latest_chart_due(datetime.now(UTC))
+    if pubdate.date() >= due:
+        monitoring.report(monitoring.COMPLETE)
+    else:
+        message = f"The latest chart is from {pubdate.date()}, expected {due}"
+        logger.warning(message)
+        monitoring.report(monitoring.FAIL, message)
 
 
 if __name__ == "__main__":
