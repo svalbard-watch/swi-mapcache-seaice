@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.4](https://github.com/svalbard-watch/swi-mapcache-seaice/compare/0.3.3...0.3.4) (2026-12-25)
+
+
+### Bug Fixes
+
+* report the start and end of each run, after the map server reload ([7007969](https://github.com/svalbard-watch/swi-mapcache-seaice/commit/70079692fd7d8d018a1ad74292f2d978ede6f87e))
+* report the start and end of each run, after the map server reload ([5fe1736](https://github.com/svalbard-watch/swi-mapcache-seaice/commit/5fe17363e5afbc71c8c1d1b5fe6a8df0234b4dc9))
+
 ## [0.3.3](https://github.com/svalbard-watch/swi-mapcache-seaice/compare/0.3.2...0.3.3) (2026-12-21)
 
 
