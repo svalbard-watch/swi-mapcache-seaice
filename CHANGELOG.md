@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.5](https://github.com/svalbard-watch/swi-mapcache-seaice/compare/0.3.4...0.3.5) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** bump svalbard-watch/swi-cron-base ([#44](https://github.com/svalbard-watch/swi-mapcache-seaice/issues/44)) ([2de95af](https://github.com/svalbard-watch/swi-mapcache-seaice/commit/2de95afa48ff2b991688febf0d6d859dec67d523))
+
 ## [0.3.4](https://github.com/svalbard-watch/swi-mapcache-seaice/compare/0.3.3...0.3.4) (2026-12-25)
 
 
